@@ -84,10 +84,22 @@ describe('library as host (live services)', () => {
     test('removing the participant tells them the session ended', async () => {
         const hostSince = host.log.mark();
         const participantSince = participant.log.mark();
-        host.pp.removeUserFromSession(sessionId, hostId, participant.user.id);
+        const reply = await host.removeUserFromSession(sessionId, hostId, participant.user.id);
 
+        expect(reply.type).toBe('removeUserSuccess');
+        expect(reply.data[0]).toBe(sessionId);
+        expect(reply.data[1].toLowerCase()).toBe(participant.user.id.toLowerCase());
         await participant.log.waitFor('SessionEndedMessage', (e) => e.type === 'SessionEndedMessage', participantSince);
         await host.waitForSession('session with only the host', (s) => s.participants.length === 1, hostSince);
+    });
+
+    test("removing someone who isn't in the session calls removeUserErrorCallback with the server's message", async () => {
+        const reply = await host.removeUserFromSession(sessionId, hostId, participant.user.id);
+
+        expect(reply.type).toBe('removeUserError');
+        expect(reply.data[0]).toBe(sessionId);
+        expect(reply.data[2]).toEqual(expect.any(String));
+        expect(reply.data[2].length).toBeGreaterThan(0);
     });
 
     test('ending the session calls sessionEndedCallback and clears stored details', async () => {

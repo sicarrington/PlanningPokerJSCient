@@ -70,6 +70,14 @@ class LibraryClient {
             }));
     }
 
+    removeUserFromSession(sessionId, userId, userToRemoveId) {
+        return this.call('removeUserFromSession reply', (cb) =>
+            this.pp.removeUserFromSession(sessionId, userId, userToRemoveId, {
+                removeUserSuccessCallback: cb('removeUserSuccess'),
+                removeUserErrorCallback: cb('removeUserError')
+            }));
+    }
+
     // Waits for a sessionStaleCallback whose session passes `check`.
     waitForSession(description, check, since) {
         return this.log.waitFor(description, (e) => e.type === 'stale' && check(e.data), since).then((e) => e.data);
