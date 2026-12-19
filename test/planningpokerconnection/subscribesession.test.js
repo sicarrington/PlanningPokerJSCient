@@ -16,113 +16,82 @@ describe('new session response', function () {
         mockServer.stop(done);
     });
 
-    // test('subscribesessionSuccessCallback is called when subscribe session is succesful', done => {
-    //     var sessionId = "938485";
-    //     var userId = "7898";
-    //     var userToken = "93848575";
-    //     var responeMessage = "PP 1.0\nMessageType:SubscribeSessionResponse\nSuccess:true\nSessionId:" + sessionId;
+    function cacheUser(sessionId, userId) {
+        localStorage.setItem(sessionId, JSON.stringify({
+            id: userId, name: "Fred", isHost: false, isObserver: false, token: "93848575"
+        }));
+    }
 
-    //     //Mock item in cache before leaving
-    //     const userCache = {
-    //         id: userId,
-    //         name: "",
-    //         isHost: false,
-    //         isObserver: false,
-    //         token: userToken
-    //     }
-    //     localStorage.setItem(sessionId, JSON.stringify(userCache));
+    function respondWith(message) {
+        mockServer.on('connection', socket => {
+            socket.on('message', () => socket.send(message));
+        });
+    }
 
-    //     mockServer.on('connection', socket => {
-    //         socket.on('message', () => {
-    //             socket.send(responeMessage);
-    //         });
-    //     });
+    test('subscribeSuccessCallback receives the session id', done => {
+        var sessionId = "938485";
+        var userId = "7898";
+        cacheUser(sessionId, userId);
+        respondWith("PP 1.0\nMessageType:SubscribeSessionResponse\nSuccess:true\nSessionId:" + sessionId);
 
-    //     function callback(callbackSessionId) {
-    //         expect(callbackSessionId).toBe(sessionId);
-    //         done();
-    //     }
+        var pp = new PlanningPokerConnection(fakeServerUrl, "", "");
+        // A successful subscribe also loads the session over REST; keep that pending here.
+        jest.spyOn(pp.planningPokerService, 'getSessionDetails').mockReturnValue(new Promise(() => {}));
+        pp.startConnection({
+            successCallback: () => {
+                pp.subscribeSession(sessionId, userId, {
+                    subscribeSuccessCallback: callbackSessionId => {
+                        expect(callbackSessionId).toBe(sessionId);
+                        done();
+                    }
+                });
+            }
+        });
+    });
 
-    //     var pp = new PlanningPokerConnection(fakeServerUrl, "", "");
-    //     pp.startConnection({
-    //     });
-    //     pp.subscribeSession(sessionId, userId, {
-    //         leaveSessionSuccessCallback: callback
-    //     });
-    // });
+    test('subscribeErrorCallback receives the session id', done => {
+        var sessionId = "938485";
+        var userId = "7898";
+        cacheUser(sessionId, userId);
+        respondWith("PP 1.0\nMessageType:SubscribeSessionResponse\nSuccess:false\nSessionId:" + sessionId + "\nErrorMessage:User not found");
 
-    // test('subscribesessionErrorCallback is called when subscribe session errors', done => {
-    //     var sessionId = "938485";
-    //     var userId = "7898";
-    //     var userToken = "93848575";
-    //     var responeMessage = "PP 1.0\nMessageType:SubscribeSessionResponse\nSuccess:false\nSessionId:" + sessionId;
+        var pp = new PlanningPokerConnection(fakeServerUrl, "", "");
+        pp.startConnection({
+            successCallback: () => {
+                pp.subscribeSession(sessionId, userId, {
+                    subscribeErrorCallback: callbackSessionId => {
+                        expect(callbackSessionId).toBe(sessionId);
+                        done();
+                    }
+                });
+            }
+        });
+    });
 
-    //     mockServer.on('connection', socket => {
-    //         socket.on('message', () => {
-    //             socket.send(responeMessage);
-    //         });
-    //     });
+    test('a successful subscribe loads the session over REST and calls sessionStaleCallback', done => {
+        var sessionId = "938485";
+        var userId = "7898";
+        var session = {
+            sessionId: sessionId,
+            storyPointType: 2,
+            participants: [{ id: userId, name: "Fred", isHost: false, isObserver: false, currentVote: 0 }]
+        };
+        cacheUser(sessionId, userId);
+        respondWith("PP 1.0\nMessageType:SubscribeSessionResponse\nSuccess:true\nSessionId:" + sessionId);
 
-    //     function callback(callbackSessionId) {
-    //         expect(callbackSessionId).toBe(sessionId);
-    //         done();
-    //     }
-
-    //     //Mock item in cache before leaving
-    //     const userCache = {
-    //         id: userId,
-    //         name: "",
-    //         isHost: false,
-    //         isObserver: false,
-    //         token: "8392862"
-    //     }
-    //     localStorage.setItem(sessionId, JSON.stringify(userCache));
-
-    //     var pp = new PlanningPokerConnection(fakeServerUrl, "", "");
-    //     pp.startConnection({
-    //     });
-    //     pp.subscribeSession(sessionId, userId, {
-    //         leaveSessionErrorCallback: callback
-    //     });
-    // });
-
-    // test("session information is refreshed when subscribe session is succesful", done => {
-    //     var sessionId = "938485";
-    //     var userId = "7898";
-    //     var responeMessage = "PP 1.0\nMessageType:SubscribeSessionResponse\nSuccess:true\nSessionId:" + sessionId + "\nUserId:" + userId + "\n";
-
-    //     mockServer.on('connection', socket => {
-    //         socket.on('message', message => {
-    //             console.log('*****************************');
-    //             console.log('Message', message);
-
-    //             socket.send(responeMessage);
-    //         });
-    //     });
-
-    //     //Mock item in cache before leaving
-    //     const userCache = {
-    //         id: userId,
-    //         name: "",
-    //         isHost: false,
-    //         isObserver: false,
-    //         token: "8392862"
-    //     }
-    //     localStorage.setItem(sessionId, JSON.stringify(userCache));
-
-    //     function callback(callbackSessionId, callbackUserId) {
-    //         expect(callbackSessionId).toBe(sessionId);
-    //         expect(callbackUserId).toBe(userId);
-    //         expect(localStorage.getItem(sessionId)).toBeNull();
-    //         done();
-    //     }
-
-    //     var pp = new PlanningPokerConnection(fakeServerUrl, "", "");
-    //     pp.startConnection({});
-    //     pp.subscribeSession(sessionId, userId, {
-    //         leaveSessionSuccessCallback: callback
-    //     });
-    // });
+        var pp = new PlanningPokerConnection(fakeServerUrl, "", "");
+        const getSessionDetails = jest.spyOn(pp.planningPokerService, 'getSessionDetails').mockResolvedValue(session);
+        pp.startConnection({
+            sessionStaleCallback: received => {
+                expect(getSessionDetails).toHaveBeenCalledWith(sessionId);
+                expect(received).toEqual(session);
+                done();
+            },
+            successCallback: () => {
+                pp.subscribeSession(sessionId, userId, {});
+            }
+        });
+    });
 
     test("request message is correctly compiled", done => {
         var sessionId = "938485";

@@ -72,9 +72,7 @@ describe('library as participant (live services)', () => {
         expect(session.participants).toHaveLength(2);
     });
 
-    // Known bug 5: subscribe callbacks get `undefined` instead of the session id.
-    // Remove `.failing` when it's fixed.
-    test.failing('subscribeSuccessCallback receives the session id [known bug 5]', () => {
+    test('subscribeSuccessCallback receives the session id', () => {
         expect(subscribeReply.data[0]).toBe(sessionId);
     });
 

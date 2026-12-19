@@ -25,7 +25,8 @@ class LibraryClient {
                 errorCallback: (data) => this.log.push('error', data),
                 closeCallback: () => this.log.push('close'),
                 sessionStaleCallback: (session) => this.log.push('stale', session),
-                sessionEndedCallback: (sessionId) => this.log.push('ended', sessionId)
+                sessionEndedCallback: (sessionId) => this.log.push('ended', sessionId),
+                invalidMessageCallback: () => this.log.push('invalid')
             });
         });
     }
@@ -34,7 +35,7 @@ class LibraryClient {
     async call(description, action) {
         const since = this.log.mark();
         action((name) => (...args) => this.log.push(name, args));
-        const event = await this.log.waitFor(description, (e) => !e.type.startsWith('raw:') && e.type !== 'stale', since);
+        const event = await this.log.waitFor(description, (e) => !e.type.startsWith('raw:') && !['stale', 'invalid'].includes(e.type), since);
         return event;
     }
 
