@@ -12,7 +12,16 @@ describe('start connection', function () {
     global.WebSocket = WebSocket;
 
     const fakeServerUrl = 'ws://localhost:8080';
-    const mockServer = new Server(fakeServerUrl);
+    let mockServer;
+
+    beforeEach(() => {
+        mockServer = new Server(fakeServerUrl);
+        localStorage.clear();
+    });
+
+    afterEach(done => {
+        mockServer.stop(done);
+    });
     const mockedMethodImpl = jest.fn();
 
     beforeAll(() => {
@@ -61,9 +70,7 @@ describe('start connection', function () {
         // jest.genMockFromModule('PlanningPokerService');
         // jest.mock('PlanningPokerService');
 
-
         // const mockedMethod = jest.fn();
-
 
         var pp = new PlanningPokerConnection(fakeServerUrl, "", "");
         pp.startConnection({

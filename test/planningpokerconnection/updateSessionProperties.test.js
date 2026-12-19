@@ -1,16 +1,19 @@
 import { WebSocket, Server } from 'mock-socket';
 import PlanningPokerConnection from '../../src/PlanningPokerConnection'
 
-
 describe('update session properties', function () {
     global.WebSocket = WebSocket;
 
     const fakeServerUrl = 'ws://localhost:8080';
-    const mockServer = new Server(fakeServerUrl);
-
+    let mockServer;
 
     beforeEach(() => {
+        mockServer = new Server(fakeServerUrl);
+        localStorage.clear();
+    });
 
+    afterEach(done => {
+        mockServer.stop(done);
     });
 
     test("request message is correctly compiled", done => {
@@ -39,9 +42,11 @@ describe('update session properties', function () {
         }
         localStorage.setItem(sessionId, JSON.stringify(userCache));
 
-
         var pp = new PlanningPokerConnection(fakeServerUrl, "", "");
-        pp.startConnection({});
-        pp.updateSessionProperties(sessionId, userId, storyPointType); ``
+        pp.startConnection({
+            successCallback: () => {
+                pp.updateSessionProperties(sessionId, userId, storyPointType);
+            }
+        });
     });
 });

@@ -75,7 +75,16 @@ describe('new session response', function () {
     global.WebSocket = WebSocket;
 
     const fakeServerUrl = 'ws://localhost:8080';
-    const mockServer = new Server(fakeServerUrl);
+    let mockServer;
+
+    beforeEach(() => {
+        mockServer = new Server(fakeServerUrl);
+        localStorage.clear();
+    });
+
+    afterEach(done => {
+        mockServer.stop(done);
+    });
    
     
     describe('when session stale message does include session information', function() {
@@ -107,9 +116,11 @@ describe('new session response', function () {
 
             var pp = new PlanningPokerConnection(fakeServerUrl, "", "");
             pp.startConnection({
-                sessionStaleCallback: callback
-            });
-            pp.createSession("7898", {
+                sessionStaleCallback: callback,
+                successCallback: () => {
+                    pp.createSession("7898", {
+                    });
+                }
             });
         });
 
@@ -140,9 +151,11 @@ describe('new session response', function () {
 
             var pp = new PlanningPokerConnection(fakeServerUrl, "", "");
             pp.startConnection({
-                sessionStaleCallback: callback
+                sessionStaleCallback: callback,
+                successCallback: () => {
+                    pp.createSession("7898", { });
+                }
             });
-            pp.createSession("7898", { });
         });
 
         test('User details are updated from message when session stale notification is received', done => {
@@ -175,9 +188,11 @@ describe('new session response', function () {
 
             var pp = new PlanningPokerConnection(fakeServerUrl, "", "");
             pp.startConnection({
-                sessionStaleCallback: callback
-            });
-            pp.createSession("7898", {
+                sessionStaleCallback: callback,
+                successCallback: () => {
+                    pp.createSession("7898", {
+                    });
+                }
             });
         });
     });
