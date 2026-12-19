@@ -1,7 +1,5 @@
 // Error paths against the live services.
-// Checks marked [known bug N] use test.failing: they pass while the known bug exists.
-// When a bug is fixed, Jest reports the failing test as passing unexpectedly; then remove `.failing`.
-const { LibraryClient } = require('./helpers/libraryClient');
+const { LibraryClient, ErrorCodes } = require('./helpers/libraryClient');
 const { runId, apiUrl, apiKey } = require('./helpers/settings');
 
 const unknownSessionId = '000000001';
@@ -51,15 +49,33 @@ describe('error paths (live services)', () => {
         await client.log.waitFor('raw InvalidMessage', (e) => e.type === 'raw:InvalidMessage', since);
     });
 
-    test('InvalidMessage is reported through invalidMessageCallback, not errorCallback', async () => {
-        await client.log.waitFor('invalidMessageCallback', (e) => e.type === 'invalid');
-        expect(client.log.events.filter((e) => e.type === 'error')).toEqual([]);
+    test('InvalidMessage is reported to errorCallback as INVALID_MESSAGE', async () => {
+        const { data: error } = await client.log.waitFor('errorCallback', (e) => e.type === 'error');
+        expect(error.code).toBe(ErrorCodes.INVALID_MESSAGE);
     });
 
-    // What the library has to handle for known bug 3. Today getSessionDetails tries to JSON.parse the empty
-    // 404 body, which throws inside a promise nobody handles, so callers never hear back. Jest fails any test
-    // with an unhandled rejection (even test.failing), so the library side is covered by unit tests until
-    // the fix; then add a smoke test that getSessionDetails calls errorCallback here.
+    test('getSessionDetails returns null for a session that does not exist', async () => {
+        const resultsSuccessCallback = jest.fn();
+        const errorCallback = jest.fn();
+
+        const session = await client.pp.getSessionDetails(unknownSessionId, { resultsSuccessCallback, errorCallback });
+
+        expect(session).toBeNull();
+        expect(resultsSuccessCallback).toHaveBeenCalledWith(null);
+        expect(errorCallback).not.toHaveBeenCalled();
+    });
+
+    test('getSessionDetails reports a rejected API key as SESSION_LOOKUP_FAILED (401)', async () => {
+        const badKeyClient = new LibraryClient('bad key', { key: 'not-a-real-key' });
+        const errorCallback = jest.fn();
+
+        const error = await badKeyClient.pp.getSessionDetails(unknownSessionId, { errorCallback }).catch((e) => e);
+
+        expect(error).toMatchObject({ code: ErrorCodes.SESSION_LOOKUP_FAILED, status: 401, sessionId: unknownSessionId });
+        expect(errorCallback).toHaveBeenCalledWith(error);
+    });
+
+    // The REST API contract the library relies on.
     test('the REST API answers 404 with an empty body for an unknown session', async () => {
         const response = await fetch(`${apiUrl}/sessions/${unknownSessionId}`, { headers: { 'user-key': apiKey } });
 

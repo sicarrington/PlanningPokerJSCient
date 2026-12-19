@@ -30,11 +30,55 @@ All are optional.
 | Callback | Called when | Arguments |
 |---|---|---|
 | `successCallback` | The socket opens. Send messages only after this. | none |
-| `errorCallback` | The socket reports an error. | the error's `data` |
+| `errorCallback` | Something went wrong in the background. See [Errors](#errors). | a `PlanningPokerError` |
 | `closeCallback` | The socket closes, except after `close()`, `leaveSession()` or a session ending. | none |
 | `sessionStaleCallback` | The session changed. The library has refreshed the user's stored details. | the session (`sessionId`, `storyPointType`, `participants`) |
-| `sessionEndedCallback` | The session ended, or this user was removed. The library has closed the socket and cleared the user's stored details. | session id |
-| `invalidMessageCallback` | The server rejected a message: a bad or stale token, an action that isn't allowed, or a malformed message. The server gives no reason. | none |
+| `sessionEndedCallback` | The session ended, this user was removed, or the session no longer exists. The library has closed the socket and cleared the user's stored details. | session id |
+
+Requests such as `createSession`, `joinSession`, `leaveSession` and `subscribeSession` take their own success and
+error callbacks for the server's reply.
+
+### Errors
+
+`errorCallback` always receives a `PlanningPokerError`, a subclass of `Error`. Check its `code`:
+
+| `code` | Meaning | Also set |
+|---|---|---|
+| `CONNECTION_ERROR` | The WebSocket reported an error. The connection is probably unusable. | `cause`: the WebSocket error event |
+| `INVALID_MESSAGE` | The server rejected a message: a bad or stale token, an action that isn't allowed, or a malformed message. The server gives no reason. | |
+| `SESSION_LOOKUP_FAILED` | Loading the session from the REST API failed: network error, an HTTP error other than 404, or a bad response. | `sessionId`, `status` (HTTP), `cause` |
+
+The codes are available as constants:
+
+``` javascript
+var ErrorCodes = PlanningPokerConnection.ErrorCodes;
+
+function onError(error) {
+    if (error.code === ErrorCodes.CONNECTION_ERROR) {
+        // show the "lost connection" screen
+    } else if (error.code === ErrorCodes.INVALID_MESSAGE) {
+        // e.g. "That action was rejected", or "Your session has expired" if still loading
+    } else if (error.code === ErrorCodes.SESSION_LOOKUP_FAILED) {
+        // "Couldn't load the session"
+    }
+}
+```
+
+A session that no longer exists (HTTP 404) isn't an error: it calls `sessionEndedCallback`.
+
+`getSessionDetails(sessionId, { resultsSuccessCallback, errorCallback })` calls `resultsSuccessCallback` with the
+session, or with `null` if it doesn't exist. On failure it calls `errorCallback` with a `PlanningPokerError`. It also
+returns the promise.
+
+### Upgrading from 1.x to 2.0
+
+- `errorCallback` now receives a `PlanningPokerError` instead of the WebSocket error's `data`. It's also called for
+  rejected messages (`INVALID_MESSAGE`) and failed session lookups (`SESSION_LOOKUP_FAILED`). **If your handler treats
+  every call as a lost connection, check `error.code` first.**
+- `invalidMessageCallback` (added in 1.1.0) is removed. Use `errorCallback` and `INVALID_MESSAGE`.
+- A refresh or subscribe for a session that no longer exists now calls `sessionEndedCallback`. Before, it threw, or
+  left the page loading.
+
 ## Development
 
 ```sh

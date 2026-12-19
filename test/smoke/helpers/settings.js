@@ -4,7 +4,7 @@ const settings = {
     apiUrl: process.env.SMOKE_API_URL || 'https://planningpokerapi.sicarrington.com',
     apiKey: process.env.PLANNINGPOKER_API_KEY || '',
     timeoutMs: Number(process.env.SMOKE_TIMEOUT_MS || 20000),
-    // Shorter wait for checks that are expected to fail until a known bug is fixed.
+    // Shorter wait for checks that wait on something slow or expected not to happen.
     knownBugTimeoutMs: 8000,
     runId: `smoke-js-${Date.now()}`
 };

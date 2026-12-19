@@ -1,4 +1,4 @@
-
+import { ErrorCodes, PlanningPokerError } from './PlanningPokerError';
 
 export default class PlanningPokerService {
 
@@ -7,19 +7,33 @@ export default class PlanningPokerService {
         this.apiKey = apiKey;
     }
 
+    // Resolves to the session, or to null if it doesn't exist (HTTP 404).
+    // Rejects with a PlanningPokerError (SESSION_LOOKUP_FAILED) for any other failure.
     getSessionDetails(sessionId) {
-        var self = this;
-        return new Promise(function (resolve, reject) {
-            fetch(`${self.apiUrl}/sessions/${sessionId}`, {
-                method: 'GET',
-                headers: {
-                    'user-key': self.apiKey
+        const lookupFailed = (message, details) =>
+            new PlanningPokerError(ErrorCodes.SESSION_LOOKUP_FAILED, message, { sessionId, ...details });
+
+        return fetch(`${this.apiUrl}/sessions/${encodeURIComponent(sessionId)}`, {
+            method: 'GET',
+            headers: {
+                'user-key': this.apiKey
+            }
+        }).then(response => {
+            if (response.status === 404) {
+                return null;
+            }
+            if (!response.ok) {
+                throw lookupFailed(`Session lookup failed with HTTP ${response.status}`, { status: response.status });
+            }
+            return response.text().then(text => {
+                try {
+                    return JSON.parse(text);
+                } catch (cause) {
+                    throw lookupFailed('Session lookup returned an invalid response', { status: response.status, cause });
                 }
-            }).then(response => {
-                response.text().then(textResponse => {
-                    resolve(JSON.parse(textResponse));
-                });
             });
+        }, cause => {
+            throw lookupFailed('Session lookup request failed', { cause });
         });
     }
 

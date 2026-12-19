@@ -54,7 +54,7 @@ describe('start connection', function () {
 
     });
 
-    test('errorCallback is called when error occurs', done => {
+    test('errorCallback gets a CONNECTION_ERROR error when the socket errors', done => {
 
         var errorData = "Bad stuff happened";
 
@@ -62,15 +62,12 @@ describe('start connection', function () {
             mockServer.emit('error', errorData);
         });
 
-        function callback(data) {
-            expect(data).toBe(errorData);
+        function callback(error) {
+            expect(error).toBeInstanceOf(PlanningPokerConnection.PlanningPokerError);
+            expect(error.code).toBe(PlanningPokerConnection.ErrorCodes.CONNECTION_ERROR);
+            expect(error.cause.data).toBe(errorData); // the original WebSocket error event
             done();
         }
-
-        // jest.genMockFromModule('PlanningPokerService');
-        // jest.mock('PlanningPokerService');
-
-        // const mockedMethod = jest.fn();
 
         var pp = new PlanningPokerConnection(fakeServerUrl, "", "");
         pp.startConnection({
