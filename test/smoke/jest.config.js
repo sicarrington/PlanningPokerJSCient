@@ -6,6 +6,7 @@ module.exports = {
     rootDir: path.resolve(__dirname, '../..'),
     testMatch: ['<rootDir>/test/smoke/**/*.smoke.test.js'],
     testEnvironment: '<rootDir>/test/smoke/environment.js',
+    globalSetup: '<rootDir>/test/smoke/globalSetup.js',
     transform: {
         '^.+\\.jsx?$': 'babel-jest'
     },

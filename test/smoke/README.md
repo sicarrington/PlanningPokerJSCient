@@ -22,6 +22,10 @@ PLANNINGPOKER_API_KEY=... npm run smoke
 | `SMOKE_API_URL` | live REST API URL | Test another deployment |
 | `SMOKE_TIMEOUT_MS` | `20000` | How long to wait for each reply |
 
+The API key needs **no admin access**. It must exist in the REST API's API users table, with `apiKey` stored in
+**UPPER CASE** (the API upper-cases the header before looking it up) and `isAuthorised: true`. Before the tests run,
+a quick check (`globalSetup.js`) stops the run with a clear message if the API rejects the key.
+
 In CI, `.github/workflows/smoke.yml` runs these tests on pushes to `master`, nightly, and on demand. The API key comes
 from the `PLANNINGPOKER_API_KEY` repository secret.
 
