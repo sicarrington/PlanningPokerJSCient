@@ -2,6 +2,10 @@
     "name": "planningpoker",
     "version": "1.0.11",
     "description": "Planning poker client library",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/sicarrington/PlanningPokerJSCient.git"
+    },
     "main": "dist/index.js",
     "files": [
         "dist"
