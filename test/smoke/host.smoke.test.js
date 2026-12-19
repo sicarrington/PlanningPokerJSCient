@@ -14,7 +14,7 @@ describe('library as host (live services)', () => {
 
     beforeAll(async () => {
         localStorage.clear();
-        // Record uncaught errors from library timers instead of failing the whole file (see known bug 2).
+        // Record uncaught errors (e.g. from library timers) so a test can check there are none.
         window.addEventListener('error', (event) => {
             event.preventDefault(); // recorded here, so don't also log it
             host.log.push('uncaught', event.error && event.error.message);
@@ -101,15 +101,12 @@ describe('library as host (live services)', () => {
         expect(localStorage.getItem(sessionId)).toBeNull();
     });
 
-    // Known bug 2: the session-ended handler uses `this._connection`, so the socket is never
-    // closed, and a leftover timer throws `ReferenceError: x is not defined` 100ms later.
-    // Remove `.failing` from both when it's fixed.
-    test.failing('ending the session closes the socket [known bug 2]', async () => {
+    test('ending the session closes the socket', async () => {
         await new Promise((resolve) => setTimeout(resolve, 1000));
         expect(host.isOpen).toBe(false);
     }, knownBugTimeoutMs);
 
-    test.failing('ending the session throws no uncaught errors [known bug 2]', () => {
+    test('ending the session throws no uncaught errors', () => {
         expect(host.log.events.filter((e) => e.type === 'uncaught').map((e) => e.data)).toEqual([]);
     });
 });

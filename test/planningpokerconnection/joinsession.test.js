@@ -78,8 +78,8 @@ describe('new session response', function () {
         });
     });
 
-    test('joinSessionErrorCallback is called when join session errors', done => {
-        var message = "MessageType:JoinSessionResponse\nSuccess:false\n";
+    test('joinSessionErrorCallback is called with the session id when join session errors', done => {
+        var message = "PP 1.0\nMessageType:JoinSessionResponse\nSuccess:false\nSessionId:7898\n";
 
         mockServer.on('connection', socket => {
             socket.on('message', () => {
@@ -88,7 +88,8 @@ describe('new session response', function () {
             });
         });
 
-        function callback() {
+        function callback(callbackSessionId) {
+            expect(callbackSessionId).toBe("7898");
             done();
         }
 

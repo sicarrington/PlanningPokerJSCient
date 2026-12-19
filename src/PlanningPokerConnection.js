@@ -31,7 +31,10 @@ export default class PlanningPokerConnection {
         closeCallback = null,
         // messageCallback = null,
         sessionStaleCallback = null,
-        sessionEndedCallback = null
+        sessionEndedCallback = null,
+        // Called when the server rejects a message (bad or stale token, not allowed, malformed).
+        // The server gives no reason. Kept separate from errorCallback, which reports connection errors.
+        invalidMessageCallback = null
     } = {}) {
         if ('WebSocket' in window) {
             var self = this;
@@ -106,7 +109,8 @@ export default class PlanningPokerConnection {
                             }
                         } else {
                             if (self.joinSessionErrorCallback !== null) {
-                                self.joinSessionErrorCallback(sessionId);
+                                var failedSessionIdMatch = server_message.match(/SessionId:(.*)$/im);
+                                self.joinSessionErrorCallback(failedSessionIdMatch ? failedSessionIdMatch[1] : undefined);
                             }
                         }
                     } else if (messageType === "RefreshSession") {
@@ -162,7 +166,7 @@ export default class PlanningPokerConnection {
 
                         if (success === "true") {
                             if (self.subscribeSuccessCallback != null) {
-                                self.subscribeSuccessCallback(sessionId);
+                                self.subscribeSuccessCallback(sId);
                             }
 
                             self.planningPokerService.getSessionDetails(sId)
@@ -174,30 +178,27 @@ export default class PlanningPokerConnection {
                                 });
                         } else {
                             if (self.subscribeErrorCallback != null) {
-                                self.subscribeErrorCallback(sessionId);
+                                self.subscribeErrorCallback(sId);
                             }
                         }
                     } else if (messageType === "SessionEndedMessage") {
+                        // The server has detached this connection: close it without triggering closeCallback
+                        // (which callers use to reconnect), and forget the user's details for the session.
+                        if (self._connection) {
+                            self._connection.onclose = function () { };
+                            self._connection.close();
+                        }
+
+                        var sessionIdMatch = server_message.match(/SessionId:(.*)$/im);
+                        var sId = sessionIdMatch[1];
+                        localStorage.removeItem(sId);
+
                         if (sessionEndedCallback !== null) {
-                            if (this._connection) {
-                                this._connection.onclose = function () { };
-                                this._connection.close();
-                            }
-
-                            var sessionIdMatch = server_message.match(/SessionId:(.*)$/im);
-                            var sId = sessionIdMatch[1];
-                            localStorage.removeItem(sId);
-
-                            setTimeout(function () {
-                                x = x * 3 + 2;
-                                y = x / 2;
-                            }, 100);
-
                             sessionEndedCallback(sId);
-                        } else if (messageType === "InvalidMessage") {
-                            if (errorCallback !== null) {
-                                errorCallback("Invalid message");
-                            }
+                        }
+                    } else if (messageType === "InvalidMessage") {
+                        if (invalidMessageCallback !== null) {
+                            invalidMessageCallback();
                         }
                     }
                 }

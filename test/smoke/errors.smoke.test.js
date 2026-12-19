@@ -2,7 +2,7 @@
 // Checks marked [known bug N] use test.failing: they pass while the known bug exists.
 // When a bug is fixed, Jest reports the failing test as passing unexpectedly; then remove `.failing`.
 const { LibraryClient } = require('./helpers/libraryClient');
-const { runId, knownBugTimeoutMs, apiUrl, apiKey } = require('./helpers/settings');
+const { runId, apiUrl, apiKey } = require('./helpers/settings');
 
 const unknownSessionId = '000000001';
 
@@ -33,8 +33,7 @@ describe('error paths (live services)', () => {
         expect(joinReply.type).toBe('joinSessionError');
     });
 
-    // Known bug 6: the callback gets `undefined` instead of the session id.
-    test.failing('joinSessionErrorCallback receives the session id [known bug 6]', () => {
+    test('joinSessionErrorCallback receives the session id', () => {
         expect(joinReply.data[0]).toBe(unknownSessionId);
     });
 
@@ -52,10 +51,10 @@ describe('error paths (live services)', () => {
         await client.log.waitFor('raw InvalidMessage', (e) => e.type === 'raw:InvalidMessage', since);
     });
 
-    // Known bug 1: the InvalidMessage branch is unreachable, so errorCallback is never called.
-    test.failing('InvalidMessage is reported through errorCallback [known bug 1]', async () => {
-        await client.log.waitFor('errorCallback("Invalid message")', (e) => e.type === 'error', 0, knownBugTimeoutMs);
-    }, knownBugTimeoutMs * 2);
+    test('InvalidMessage is reported through invalidMessageCallback, not errorCallback', async () => {
+        await client.log.waitFor('invalidMessageCallback', (e) => e.type === 'invalid');
+        expect(client.log.events.filter((e) => e.type === 'error')).toEqual([]);
+    });
 
     // What the library has to handle for known bug 3. Today getSessionDetails tries to JSON.parse the empty
     // 404 body, which throws inside a promise nobody handles, so callers never hear back. Jest fails any test

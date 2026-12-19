@@ -22,6 +22,19 @@ planningPokerController.startConnection({
 });
 
 ```
+
+### `startConnection` callbacks
+
+All are optional.
+
+| Callback | Called when | Arguments |
+|---|---|---|
+| `successCallback` | The socket opens. Send messages only after this. | none |
+| `errorCallback` | The socket reports an error. | the error's `data` |
+| `closeCallback` | The socket closes, except after `close()`, `leaveSession()` or a session ending. | none |
+| `sessionStaleCallback` | The session changed. The library has refreshed the user's stored details. | the session (`sessionId`, `storyPointType`, `participants`) |
+| `sessionEndedCallback` | The session ended, or this user was removed. The library has closed the socket and cleared the user's stored details. | session id |
+| `invalidMessageCallback` | The server rejected a message: a bad or stale token, an action that isn't allowed, or a malformed message. The server gives no reason. | none |
 ## Development
 
 ```sh
