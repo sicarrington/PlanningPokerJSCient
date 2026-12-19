@@ -1,16 +1,19 @@
 import { WebSocket, Server } from 'mock-socket';
 import PlanningPokerConnection from '../../src/PlanningPokerConnection'
 
-
 describe('session ended', function () {
     global.WebSocket = WebSocket;
 
     const fakeServerUrl = 'ws://localhost:8080';
-    const mockServer = new Server(fakeServerUrl);
-
+    let mockServer;
 
     beforeEach(() => {
+        mockServer = new Server(fakeServerUrl);
+        localStorage.clear();
+    });
 
+    afterEach(done => {
+        mockServer.stop(done);
     });
 
     test("session ended callback is invoked when session is ended", done => {
@@ -33,7 +36,6 @@ describe('session ended', function () {
         }
         localStorage.setItem(sessionId, JSON.stringify(userCache));
 
-
         function callback(callbackSessionId) {
             expect(callbackSessionId).toBe(sessionId);
 
@@ -43,11 +45,12 @@ describe('session ended', function () {
         var pp = new PlanningPokerConnection(fakeServerUrl, "", "");
 
         pp.startConnection({
-            sessionEndedCallback: callback
+            sessionEndedCallback: callback,
+            successCallback: () => {
+                pp.createSession("john");
+            }
         });
-        pp.createSession("john");
     });
-
 
     test("user information is cleared from localsession when session is ended", done => {
         var sessionId = "938485";
@@ -86,8 +89,10 @@ describe('session ended', function () {
         var pp = new PlanningPokerConnection(fakeServerUrl, "", "");
 
         pp.startConnection({
-            sessionEndedCallback: callback
+            sessionEndedCallback: callback,
+            successCallback: () => {
+                pp.createSession("john");
+            }
         });
-        pp.createSession("john");
     });
 });

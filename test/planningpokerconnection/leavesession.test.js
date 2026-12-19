@@ -2,23 +2,25 @@
 import { WebSocket, Server } from 'mock-socket';
 import PlanningPokerConnection from '../../src/PlanningPokerConnection'
 
-
 describe('leave session', function () {
     global.WebSocket = WebSocket;
 
     const fakeServerUrl = 'ws://localhost:8080';
-    const mockServer = new Server(fakeServerUrl);
-
+    let mockServer;
 
     beforeEach(() => {
+        mockServer = new Server(fakeServerUrl);
+        localStorage.clear();
+    });
 
+    afterEach(done => {
+        mockServer.stop(done);
     });
 
     test('leaveSessionSuccessCallback is called when leave session is succesful', done => {
         var sessionId = "938485";
         var userId = "7898";
         var responeMessage = "PP 1.0\nMessageType:LeaveSessionResponse\nSuccess:true\nSessionId:" + sessionId + "\nUserId:" + userId + "\n";
-
 
         //Mock item in cache before leaving
         const userCache = {
@@ -44,9 +46,11 @@ describe('leave session', function () {
 
         var pp = new PlanningPokerConnection(fakeServerUrl, "", "");
         pp.startConnection({
-        });
-        pp.leaveSession(sessionId, userId, {
-            leaveSessionSuccessCallback: callback
+            successCallback: () => {
+                pp.leaveSession(sessionId, userId, {
+                    leaveSessionSuccessCallback: callback
+                });
+            }
         });
     });
 
@@ -79,9 +83,11 @@ describe('leave session', function () {
 
         var pp = new PlanningPokerConnection(fakeServerUrl, "", "");
         pp.startConnection({
-        });
-        pp.leaveSession(sessionId, userId, {
-            leaveSessionErrorCallback: callback
+            successCallback: () => {
+                pp.leaveSession(sessionId, userId, {
+                    leaveSessionErrorCallback: callback
+                });
+            }
         });
     });
 
@@ -107,7 +113,6 @@ describe('leave session', function () {
         }
         localStorage.setItem(sessionId, JSON.stringify(userCache));
 
-
         function callback(callbackSessionId, callbackUserId) {
             pp.leaveSessionSuccessCallback = null;
             expect(callbackSessionId).toBe(sessionId);
@@ -117,9 +122,12 @@ describe('leave session', function () {
         }
 
         var pp = new PlanningPokerConnection(fakeServerUrl, "", "");
-        pp.startConnection({});
-        pp.leaveSession(sessionId, userId, {
-            leaveSessionSuccessCallback: callback
+        pp.startConnection({
+            successCallback: () => {
+                pp.leaveSession(sessionId, userId, {
+                    leaveSessionSuccessCallback: callback
+                });
+            }
         });
     });
 
@@ -147,9 +155,11 @@ describe('leave session', function () {
         }
         localStorage.setItem(sessionId, JSON.stringify(userCache));
 
-
         var pp = new PlanningPokerConnection(fakeServerUrl, "", "");
-        pp.startConnection({});
-        pp.leaveSession(sessionId, userId, {});
+        pp.startConnection({
+            successCallback: () => {
+                pp.leaveSession(sessionId, userId, {});
+            }
+        });
     });
 });

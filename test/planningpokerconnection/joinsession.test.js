@@ -1,16 +1,19 @@
 import { WebSocket, Server } from 'mock-socket';
 import PlanningPokerConnection from '../../src/PlanningPokerConnection'
 
-
 describe('new session response', function () {
     global.WebSocket = WebSocket;
 
     const fakeServerUrl = 'ws://localhost:8080';
-    const mockServer = new Server(fakeServerUrl);
-
+    let mockServer;
 
     beforeEach(() => {
+        mockServer = new Server(fakeServerUrl);
+        localStorage.clear();
+    });
 
+    afterEach(done => {
+        mockServer.stop(done);
     });
 
     test('joinSessionSuccessCallback is called when join session is succesful', done => {
@@ -32,13 +35,15 @@ describe('new session response', function () {
 
         var pp = new PlanningPokerConnection(fakeServerUrl, "", "");
         pp.startConnection({
-        });
-        pp.joinSession(sessionId, userName, isObserver, {
-            joinSessionSuccessCallback: callback
+            successCallback: () => {
+                pp.joinSession(sessionId, userName, isObserver, {
+                    joinSessionSuccessCallback: callback
+                });
+            }
         });
     });
 
-    test("user information is cached to localsession when join session is succesful", () => {
+    test("user information is cached to localsession when join session is succesful", done => {
         var sessionId = "938485";
         var userName = "FatherChristmas";
         var isObserver = false;
@@ -50,12 +55,6 @@ describe('new session response', function () {
             });
         });
 
-
-
-        var pp = new PlanningPokerConnection(fakeServerUrl, "", "");
-        pp.startConnection({});
-        pp.joinSession(sessionId, userName, isObserver, {});
-
         const userCache = {
             id: "7898",
             name: "",
@@ -64,7 +63,19 @@ describe('new session response', function () {
             token: "8392862"
         }
 
-        expect(localStorage.getItem(sessionId)).toEqual(JSON.stringify(userCache))
+        function callback() {
+            expect(localStorage.getItem(sessionId)).toEqual(JSON.stringify(userCache));
+            done();
+        }
+
+        var pp = new PlanningPokerConnection(fakeServerUrl, "", "");
+        pp.startConnection({
+            successCallback: () => {
+                pp.joinSession(sessionId, userName, isObserver, {
+                    joinSessionSuccessCallback: callback
+                });
+            }
+        });
     });
 
     test('joinSessionErrorCallback is called when join session errors', done => {
@@ -83,9 +94,11 @@ describe('new session response', function () {
 
         var pp = new PlanningPokerConnection(fakeServerUrl, "", "");
         pp.startConnection({
-        });
-        pp.joinSession("7898", "Fred", true, {
-            joinSessionErrorCallback: callback
+            successCallback: () => {
+                pp.joinSession("7898", "Fred", true, {
+                    joinSessionErrorCallback: callback
+                });
+            }
         });
     });
 
@@ -104,7 +117,10 @@ describe('new session response', function () {
         });
 
         var pp = new PlanningPokerConnection(fakeServerUrl, "", "");
-        pp.startConnection({});
-        pp.joinSession(sessionId, userName, isObserver, {});
+        pp.startConnection({
+            successCallback: () => {
+                pp.joinSession(sessionId, userName, isObserver, {});
+            }
+        });
     });
 });

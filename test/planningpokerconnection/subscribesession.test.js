@@ -1,16 +1,19 @@
 import { WebSocket, Server } from 'mock-socket';
 import PlanningPokerConnection from '../../src/PlanningPokerConnection'
 
-
 describe('new session response', function () {
     global.WebSocket = WebSocket;
 
     const fakeServerUrl = 'ws://localhost:8080';
-    const mockServer = new Server(fakeServerUrl);
-
+    let mockServer;
 
     beforeEach(() => {
+        mockServer = new Server(fakeServerUrl);
+        localStorage.clear();
+    });
 
+    afterEach(done => {
+        mockServer.stop(done);
     });
 
     // test('subscribesessionSuccessCallback is called when subscribe session is succesful', done => {
@@ -18,7 +21,6 @@ describe('new session response', function () {
     //     var userId = "7898";
     //     var userToken = "93848575";
     //     var responeMessage = "PP 1.0\nMessageType:SubscribeSessionResponse\nSuccess:true\nSessionId:" + sessionId;
-
 
     //     //Mock item in cache before leaving
     //     const userCache = {
@@ -108,7 +110,6 @@ describe('new session response', function () {
     //     }
     //     localStorage.setItem(sessionId, JSON.stringify(userCache));
 
-
     //     function callback(callbackSessionId, callbackUserId) {
     //         expect(callbackSessionId).toBe(sessionId);
     //         expect(callbackUserId).toBe(userId);
@@ -147,9 +148,11 @@ describe('new session response', function () {
         }
         localStorage.setItem(sessionId, JSON.stringify(userCache));
 
-
         var pp = new PlanningPokerConnection(fakeServerUrl, "", "");
-        pp.startConnection({});
-        pp.subscribeSession(sessionId, userId, {});
+        pp.startConnection({
+            successCallback: () => {
+                pp.subscribeSession(sessionId, userId, {});
+            }
+        });
     });
 });

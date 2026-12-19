@@ -5,11 +5,15 @@ describe('become observer', function () {
     global.WebSocket = WebSocket;
 
     const fakeServerUrl = 'ws://localhost:8080';
-    const mockServer = new Server(fakeServerUrl);
-
+    let mockServer;
 
     beforeEach(() => {
+        mockServer = new Server(fakeServerUrl);
+        localStorage.clear();
+    });
 
+    afterEach(done => {
+        mockServer.stop(done);
     });
 
     test("request message is correctly compiled", done => {
@@ -42,9 +46,11 @@ describe('become observer', function () {
         }
         localStorage.setItem(sessionId, JSON.stringify(userCache));
 
-
         var pp = new PlanningPokerConnection(fakeServerUrl, "", "");
-        pp.startConnection({});
-        pp.becomeObserver(sessionId, userId); ``
+        pp.startConnection({
+            successCallback: () => {
+                pp.becomeObserver(sessionId, userId);
+            }
+        });
     });
 });
