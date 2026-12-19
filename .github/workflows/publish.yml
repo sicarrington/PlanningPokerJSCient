@@ -7,8 +7,8 @@ name: Publish
 on:
   push:
     branches: [main]
-  # Rehearse a release from main: runs every step, but `npm publish --dry-run` uploads nothing
-  # and no tag or GitHub release is created.
+  # Rehearse a release: run by hand on a version-bump branch. Runs every step, but `npm publish --dry-run`
+  # uploads nothing and no tag or GitHub release is created.
   workflow_dispatch:
 
 permissions:
@@ -41,13 +41,18 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
           if npx --yes semver@7 --range ">$published" "$version" >/dev/null; then
             echo "release=true" >> "$GITHUB_OUTPUT"
-            echo "Releasing planningpoker@$version (npm has $published)."
-          elif [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
-            echo "release=true" >> "$GITHUB_OUTPUT"
-            echo "Rehearsing with planningpoker@$version (npm has $published); dry run only."
+            if [ "$GITHUB_EVENT_NAME" = "push" ]; then
+              echo "Releasing planningpoker@$version (npm has $published)."
+            else
+              echo "Rehearsing planningpoker@$version (npm has $published): dry run only."
+            fi
           else
+            # npm refuses even a dry run for a version it already has, so there's nothing to rehearse.
             echo "release=false" >> "$GITHUB_OUTPUT"
             echo "No release: package.json has $version and npm already has $published."
+            if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+              echo "::notice::Nothing to rehearse: bump the version first, then run this on the version-bump branch."
+            fi
             if [ "$version" != "$published" ]; then
               echo "::warning::package.json version $version is lower than npm's $published, so it can't be released."
             fi
