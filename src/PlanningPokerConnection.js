@@ -23,6 +23,9 @@ export default class PlanningPokerConnection {
         this.leaveSessionSuccessCallback = null;
         this.leaveSessionErrorCallback = null;
 
+        this.removeUserSuccessCallback = null;
+        this.removeUserErrorCallback = null;
+
         this.userDetailCache = new UserDetailCache();
     }
 
@@ -95,6 +98,12 @@ export default class PlanningPokerConnection {
             },
                 this._connection.onmessage = function (e) {
                     var server_message = e.data;
+
+                    // A whole-line field, e.g. field("ErrorMessage"). Undefined if it's missing.
+                    var field = function (name) {
+                        var fieldMatch = server_message.match(new RegExp("^" + name + ":(.*)$", "im"));
+                        return fieldMatch ? fieldMatch[1].trim() : undefined;
+                    };
 
                     var match = server_message.match(/MessageType:(.*)$/im);
                     var messageType = match[1];
@@ -183,7 +192,7 @@ export default class PlanningPokerConnection {
                             }
                         } else {
                             if (self.leaveSessionErrorCallback !== null) {
-                                self.leaveSessionErrorCallback(sessionId, userId);
+                                self.leaveSessionErrorCallback(sessionId, userId, field("ErrorMessage"));
                             }
                         }
                     } else if (messageType === "SubscribeSessionResponse") {
@@ -202,8 +211,16 @@ export default class PlanningPokerConnection {
                             refreshFromApi(sId);
                         } else {
                             if (self.subscribeErrorCallback != null) {
-                                self.subscribeErrorCallback(sId);
+                                self.subscribeErrorCallback(sId, field("ErrorMessage"));
                             }
+                        }
+                    } else if (messageType === "RemoveUserFromSessionResponse") {
+                        if (field("Success") === "true") {
+                            if (self.removeUserSuccessCallback !== null) {
+                                self.removeUserSuccessCallback(field("SessionId"), field("UserToRemoveId"));
+                            }
+                        } else if (self.removeUserErrorCallback !== null) {
+                            self.removeUserErrorCallback(field("SessionId"), field("UserToRemoveId"), field("ErrorMessage"));
                         }
                     } else if (messageType === "SessionEndedMessage") {
                         sessionEnded(server_message.match(/SessionId:(.*)$/im)[1]);
@@ -288,7 +305,13 @@ export default class PlanningPokerConnection {
         var message = "PP 1.0\nMessageType:EndSessionMessage\nSessionId:" + sessionId + "\nUserId:" + userId + "\nToken:" + this.userDetailCache.getUserToken(sessionId);
         this._connection.send(message);
     }
-    removeUserFromSession(sessionId, userId, userToRemoveId) {
+    removeUserFromSession(sessionId, userId, userToRemoveId, {
+        removeUserSuccessCallback = null,
+        removeUserErrorCallback = null
+    } = {}) {
+        this.removeUserSuccessCallback = removeUserSuccessCallback;
+        this.removeUserErrorCallback = removeUserErrorCallback;
+
         var message = "PP 1.0\nMessageType:RemoveUserFromSessionMessage\nSessionId:" + sessionId + "\nUserId:" + userId + "\nUserToRemoveId:" + userToRemoveId + "\nToken:" + this.userDetailCache.getUserToken(sessionId);
         this._connection.send(message);
     }

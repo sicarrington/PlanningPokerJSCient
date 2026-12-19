@@ -49,7 +49,7 @@ describe('new session response', function () {
         });
     });
 
-    test('subscribeErrorCallback receives the session id', done => {
+    test('subscribeErrorCallback receives the session id and error message', done => {
         var sessionId = "938485";
         var userId = "7898";
         cacheUser(sessionId, userId);
@@ -59,8 +59,9 @@ describe('new session response', function () {
         pp.startConnection({
             successCallback: () => {
                 pp.subscribeSession(sessionId, userId, {
-                    subscribeErrorCallback: callbackSessionId => {
+                    subscribeErrorCallback: (callbackSessionId, errorMessage) => {
                         expect(callbackSessionId).toBe(sessionId);
+                        expect(errorMessage).toBe("User not found");
                         done();
                     }
                 });

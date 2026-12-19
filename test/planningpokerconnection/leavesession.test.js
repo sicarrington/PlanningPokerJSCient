@@ -162,4 +162,25 @@ describe('leave session', function () {
             }
         });
     });
+
+    test("leaveSessionErrorCallback receives the server's error message", done => {
+        var sessionId = "938485";
+        var userId = "7898";
+        localStorage.setItem(sessionId, JSON.stringify({ id: userId, name: "", isHost: false, isObserver: false, token: "t" }));
+        mockServer.on('connection', socket => {
+            socket.on('message', () => socket.send("PP 1.0\nMessageType:LeaveSessionResponse\nSuccess:false\nSessionId:" + sessionId + "\nUserId:" + userId + "\nErrorMessage:User is not in the session"));
+        });
+
+        var pp = new PlanningPokerConnection(fakeServerUrl, "", "");
+        pp.startConnection({
+            successCallback: () => pp.leaveSession(sessionId, userId, {
+                leaveSessionErrorCallback: (callbackSessionId, callbackUserId, errorMessage) => {
+                    expect(callbackSessionId).toBe(sessionId);
+                    expect(callbackUserId).toBe(userId);
+                    expect(errorMessage).toBe("User is not in the session");
+                    done();
+                }
+            })
+        });
+    });
 });

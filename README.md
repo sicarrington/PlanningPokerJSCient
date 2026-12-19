@@ -35,8 +35,23 @@ All are optional.
 | `sessionStaleCallback` | The session changed. The library has refreshed the user's stored details. | the session (`sessionId`, `storyPointType`, `participants`) |
 | `sessionEndedCallback` | The session ended, this user was removed, or the session no longer exists. The library has closed the socket and cleared the user's stored details. | session id |
 
-Requests such as `createSession`, `joinSession`, `leaveSession` and `subscribeSession` take their own success and
-error callbacks for the server's reply.
+### Request callbacks
+
+Some requests take their own callbacks for the server's direct reply, passed as the last argument (all optional):
+
+| Request | Success callback (arguments) | Error callback (arguments) |
+|---|---|---|
+| `createSession(userName, {...})` | `createSessionSuccessCallback(sessionId)` | `createSessionErrorCallback()` |
+| `joinSession(sessionId, userName, isObserver, {...})` | `joinSessionSuccessCallback(sessionId)` | `joinSessionErrorCallback(sessionId)` |
+| `subscribeSession(sessionId, userId, {...})` | `subscribeSuccessCallback(sessionId)` | `subscribeErrorCallback(sessionId, errorMessage)` |
+| `leaveSession(sessionId, userId, {...})` | `leaveSessionSuccessCallback(sessionId, userId)` | `leaveSessionErrorCallback(sessionId, userId, errorMessage)` |
+| `removeUserFromSession(sessionId, userId, userToRemoveId, {...})` | `removeUserSuccessCallback(sessionId, userToRemoveId)` | `removeUserErrorCallback(sessionId, userToRemoveId, errorMessage)` |
+
+`errorMessage` is the server's explanation, e.g. that the user isn't in the session.
+
+Votes, observer changes, resetting votes, changing the card set and ending a session have no direct reply. Their
+outcome arrives through `sessionStaleCallback` (or `sessionEndedCallback`), and a rejected request through
+`errorCallback` with `INVALID_MESSAGE`.
 
 ### Errors
 
