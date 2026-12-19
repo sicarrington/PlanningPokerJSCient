@@ -10,6 +10,7 @@
         "build": "webpack --config webpack.config.js",
         "prepack": "npm run build",
         "test": "jest",
+        "smoke": "npm run build && jest --config test/smoke/jest.config.js",
         "start": "webpack-dev-server --open"
     },
     "author": "Simon Carrington",
@@ -30,6 +31,10 @@
         },
         "testEnvironment": "jsdom",
         "coverageDirectory": "./coverage/",
-        "collectCoverage": true
+        "collectCoverage": true,
+        "testPathIgnorePatterns": [
+            "/node_modules/",
+            "/test/smoke/"
+        ]
     }
 }
