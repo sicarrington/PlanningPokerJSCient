@@ -28,12 +28,20 @@ export default class UserDetailCache {
         return JSON.parse(localStorage.getItem(sessionId));
     }
 
+    // Updates the stored user from a refreshed session. Leaves it alone if there's no stored user for the
+    // session, or the user isn't in the session's participants.
     sessionWasRefreshed(sessionInformation) {
         const userCache = JSON.parse(localStorage.getItem(sessionInformation.sessionId));
+        if (!userCache) {
+            return;
+        }
 
-        const userDetail = sessionInformation.participants.filter(function (a) {
-            if (a.id == userCache.id) return a
-        })[0];
+        const userDetail = (sessionInformation.participants || []).find(function (a) {
+            return String(a.id).toLowerCase() === String(userCache.id).toLowerCase();
+        });
+        if (!userDetail) {
+            return;
+        }
         this.cacheUserDetail(sessionInformation.sessionId, userDetail.id, userDetail.name, userDetail.isHost, userDetail.isObserver, userCache.token);
     }
 }

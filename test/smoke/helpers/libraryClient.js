@@ -4,9 +4,9 @@ const EventLog = require('./eventLog');
 const { webSocketUrl, apiUrl, apiKey, timeoutMs } = require('./settings');
 
 class LibraryClient {
-    constructor(name) {
+    constructor(name, { key = apiKey } = {}) {
         this.log = new EventLog(name);
-        this.pp = new PlanningPokerConnection(webSocketUrl, apiUrl, apiKey);
+        this.pp = new PlanningPokerConnection(webSocketUrl, apiUrl, key);
     }
 
     connect() {
@@ -22,11 +22,10 @@ class LibraryClient {
                     });
                     resolve();
                 },
-                errorCallback: (data) => this.log.push('error', data),
+                errorCallback: (error) => this.log.push('error', error),
                 closeCallback: () => this.log.push('close'),
                 sessionStaleCallback: (session) => this.log.push('stale', session),
-                sessionEndedCallback: (sessionId) => this.log.push('ended', sessionId),
-                invalidMessageCallback: () => this.log.push('invalid')
+                sessionEndedCallback: (sessionId) => this.log.push('ended', sessionId)
             });
         });
     }
@@ -35,7 +34,7 @@ class LibraryClient {
     async call(description, action) {
         const since = this.log.mark();
         action((name) => (...args) => this.log.push(name, args));
-        const event = await this.log.waitFor(description, (e) => !e.type.startsWith('raw:') && !['stale', 'invalid'].includes(e.type), since);
+        const event = await this.log.waitFor(description, (e) => !e.type.startsWith('raw:') && !['stale', 'error'].includes(e.type), since);
         return event;
     }
 
@@ -90,4 +89,4 @@ class LibraryClient {
 const participantIn = (session, userId) =>
     session.participants.find((p) => p.id.toLowerCase() === String(userId).toLowerCase());
 
-module.exports = { LibraryClient, participantIn };
+module.exports = { LibraryClient, participantIn, ErrorCodes: PlanningPokerConnection.ErrorCodes };

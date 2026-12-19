@@ -2,6 +2,7 @@
 
 import UserDetailCache from './UserDetailCache';
 import PlanningPokerService from './PlanningPokerService';
+import { ErrorCodes, PlanningPokerError } from './PlanningPokerError';
 
 export default class PlanningPokerConnection {
 
@@ -31,23 +32,61 @@ export default class PlanningPokerConnection {
         closeCallback = null,
         // messageCallback = null,
         sessionStaleCallback = null,
-        sessionEndedCallback = null,
-        // Called when the server rejects a message (bad or stale token, not allowed, malformed).
-        // The server gives no reason. Kept separate from errorCallback, which reports connection errors.
-        invalidMessageCallback = null
+        sessionEndedCallback = null
     } = {}) {
         if ('WebSocket' in window) {
             var self = this;
+
+            var reportError = function (error) {
+                if (errorCallback !== null) {
+                    errorCallback(error);
+                }
+            };
+
+            // The session is gone (server said so, or the REST API returned 404). The server has detached this
+            // connection: close it without triggering closeCallback (which callers use to reconnect), and forget
+            // the user's details for the session.
+            var sessionEnded = function (sessionId) {
+                if (self._connection) {
+                    self._connection.onclose = function () { };
+                    self._connection.close();
+                }
+                localStorage.removeItem(sessionId);
+                if (sessionEndedCallback !== null) {
+                    sessionEndedCallback(sessionId);
+                }
+            };
+
+            var sessionRefreshed = function (session) {
+                self.userDetailCache.sessionWasRefreshed(session);
+                if (sessionStaleCallback !== null) {
+                    sessionStaleCallback(session);
+                }
+            };
+
+            // Loads the session over REST. Two-argument then: errors thrown by the caller's callbacks are not
+            // reported as lookup failures.
+            var refreshFromApi = function (sessionId) {
+                self.planningPokerService.getSessionDetails(sessionId).then(function (session) {
+                    if (session === null) {
+                        sessionEnded(sessionId);
+                    } else {
+                        sessionRefreshed(session);
+                    }
+                }, function (error) {
+                    reportError(error instanceof PlanningPokerError ? error : new PlanningPokerError(
+                        ErrorCodes.SESSION_LOOKUP_FAILED, 'Session lookup failed', { sessionId: sessionId, cause: error }));
+                });
+            };
+
             this._connection = new WebSocket(this.connectionUrl);
             this._connection.onopen = function () {
                 if (successCallback !== null) {
                     successCallback();
                 }
             }
-            this._connection.onerror = function (error) {
-                if (errorCallback !== null) {
-                    errorCallback(error.data);
-                }
+            this._connection.onerror = function (event) {
+                reportError(new PlanningPokerError(ErrorCodes.CONNECTION_ERROR, 'WebSocket error', { cause: event }));
             }
             this._connection.onclose = function () {
                 if (closeCallback !== null) {
@@ -118,21 +157,11 @@ export default class PlanningPokerConnection {
                         var sId = sessionIdMatch[1];
 
                         var sessionInformationMatch = server_message.match(/SessionInformation:(.*)$/im);
-                        if (!sessionInformationMatch || sessionInformationMatch.length == 0) {
-                            self.planningPokerService.getSessionDetails(sId)
-                                .then(response => {
-                                    self.userDetailCache.sessionWasRefreshed(response);
-
-                                    if (sessionStaleCallback !== null) {
-                                        sessionStaleCallback(response);
-                                    }
-                                });
+                        // The server sends an empty SessionInformation when the session no longer exists.
+                        if (!sessionInformationMatch || sessionInformationMatch[1].trim() === '') {
+                            refreshFromApi(sId);
                         } else {
-                            var sessionInformation = JSON.parse(atob(sessionInformationMatch[1]));
-                            self.userDetailCache.sessionWasRefreshed(sessionInformation);
-                            if (sessionStaleCallback !== null) {
-                                sessionStaleCallback(sessionInformation);
-                            }
+                            sessionRefreshed(JSON.parse(atob(sessionInformationMatch[1])));
                         }
                     } else if (messageType === "LeaveSessionResponse") {
                         var successMatch = server_message.match(/Success:(.*)$/im);
@@ -169,37 +198,17 @@ export default class PlanningPokerConnection {
                                 self.subscribeSuccessCallback(sId);
                             }
 
-                            self.planningPokerService.getSessionDetails(sId)
-                                .then(response => {
-                                    self.userDetailCache.sessionWasRefreshed(response);
-                                    if (sessionStaleCallback !== null) {
-                                        sessionStaleCallback(response);
-                                    }
-                                });
+                            // The server sends no refresh after subscribing, so load the session.
+                            refreshFromApi(sId);
                         } else {
                             if (self.subscribeErrorCallback != null) {
                                 self.subscribeErrorCallback(sId);
                             }
                         }
                     } else if (messageType === "SessionEndedMessage") {
-                        // The server has detached this connection: close it without triggering closeCallback
-                        // (which callers use to reconnect), and forget the user's details for the session.
-                        if (self._connection) {
-                            self._connection.onclose = function () { };
-                            self._connection.close();
-                        }
-
-                        var sessionIdMatch = server_message.match(/SessionId:(.*)$/im);
-                        var sId = sessionIdMatch[1];
-                        localStorage.removeItem(sId);
-
-                        if (sessionEndedCallback !== null) {
-                            sessionEndedCallback(sId);
-                        }
+                        sessionEnded(server_message.match(/SessionId:(.*)$/im)[1]);
                     } else if (messageType === "InvalidMessage") {
-                        if (invalidMessageCallback !== null) {
-                            invalidMessageCallback();
-                        }
+                        reportError(new PlanningPokerError(ErrorCodes.INVALID_MESSAGE, 'The server rejected a message'));
                     }
                 }
         }
@@ -287,13 +296,25 @@ export default class PlanningPokerConnection {
         this._connection.onclose = function () { };
         this._connection.close();
     }
+    // Loads a session from the REST API. Calls resultsSuccessCallback with the session, or null if it doesn't
+    // exist, or errorCallback with a PlanningPokerError. Also returns the promise.
     getSessionDetails(sessionId, {
         resultsSuccessCallback = null,
         errorCallback = null
     } = {}) {
-        this.planningPokerService.getSessionDetails(sessionId)
-            .then(response => {
-                resultsSuccessCallback(response);
-            });
+        const lookup = this.planningPokerService.getSessionDetails(sessionId);
+        lookup.then(session => {
+            if (resultsSuccessCallback !== null) {
+                resultsSuccessCallback(session);
+            }
+        }, error => {
+            if (errorCallback !== null) {
+                errorCallback(error);
+            }
+        });
+        return lookup;
     }
 }
+
+PlanningPokerConnection.ErrorCodes = ErrorCodes;
+PlanningPokerConnection.PlanningPokerError = PlanningPokerError;

@@ -42,6 +42,6 @@ from the `PLANNINGPOKER_API_KEY` repository secret.
 
 ## Known bugs
 
-Tests named `[known bug N]` use `test.failing`. They pass while bug N still exists; each test comment describes its bug. Once
+A known, unfixed bug can be recorded as `test.failing('… [known bug N]')`. The test passes while the bug exists. Once
 the bug is fixed, Jest reports the test as failing ("passed unexpectedly"). Remove `.failing` then, so the test guards
-the fix.
+the fix. There are none at the moment.
