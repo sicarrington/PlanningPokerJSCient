@@ -2,7 +2,7 @@
 
 Javascript library for planning poker.
 
-[![Build status](https://ci.appveyor.com/api/projects/status/xqx2pdc9lfqgw8wj?svg=true)](https://ci.appveyor.com/project/sicarrington/planningpokerjscient)
+[![CI](https://github.com/sicarrington/PlanningPokerJSCient/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/sicarrington/PlanningPokerJSCient/actions/workflows/ci.yml)
 
 [![npm version](https://badge.fury.io/js/planningpoker.svg)](https://badge.fury.io/js/planningpoker)
 
