@@ -1,0 +1,56 @@
+name: Smoke test
+
+# Runs the built library against the live WebSocket and REST services, creating and ending real sessions.
+on:
+  push:
+    branches: [master]
+  # Only PRs that change the smoke tests; other PRs shouldn't depend on the live services.
+  pull_request:
+    paths:
+      - 'test/smoke/**'
+      - '.github/workflows/smoke.yml'
+  schedule:
+    # Nightly, to catch server-side changes that break the client.
+    - cron: '0 6 * * *'
+  workflow_dispatch:
+    inputs:
+      ws_url:
+        description: WebSocket endpoint to test
+        default: wss://planningpokercore.sicarrington.com
+      api_url:
+        description: REST API to test
+        default: https://planningpokerapi.sicarrington.com
+  # For the publish workflow, so a release only goes out if this passes.
+  workflow_call:
+    secrets:
+      PLANNINGPOKER_API_KEY:
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: smoke-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  smoke:
+    name: Smoke test (live services)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - name: Smoke test
+        env:
+          PLANNINGPOKER_API_KEY: ${{ secrets.PLANNINGPOKER_API_KEY }}
+          SMOKE_WS_URL: ${{ inputs.ws_url }}
+          SMOKE_API_URL: ${{ inputs.api_url }}
+        run: npm run smoke
