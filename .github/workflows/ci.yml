@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build and test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - run: npm test
+
+      # npm pack runs the prepack script, which builds dist/ with webpack.
+      - name: Build and pack
+        run: npm pack
+
+      - name: Check package contents
+        run: |
+          tar -tzf planningpoker-*.tgz | sort
+          tar -tzf planningpoker-*.tgz | grep -qx 'package/dist/index.js'
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: npm-package
+          path: planningpoker-*.tgz
+          if-no-files-found: error

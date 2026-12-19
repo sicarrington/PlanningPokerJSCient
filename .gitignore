@@ -59,3 +59,6 @@ typings/
 
 # next.js build output
 .next
+
+# Build output (built by CI and on npm pack)
+dist/
