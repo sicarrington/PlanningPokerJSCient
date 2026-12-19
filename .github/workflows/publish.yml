@@ -1,0 +1,90 @@
+name: Publish
+
+# Publishes to npm when a version tag (e.g. v1.0.12) is pushed. See "Releasing" in README.md.
+# Authenticates with npm trusted publishing (OIDC), so no npm token is stored. The trusted publisher on
+# npmjs.com is configured for this repository and the workflow filename `publish.yml`: keep the filename.
+on:
+  push:
+    tags: ['v*']
+  # Rehearse a release from any branch: runs every step, but `npm publish --dry-run` uploads nothing.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Check the tag
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Tag matches package.json and is on master
+        if: github.event_name == 'push'
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match package.json version $version (expected v$version)."
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/master; then
+            echo "::error::Tag $GITHUB_REF_NAME points at a commit that is not on master. Only merged code can be published."
+            exit 1
+          fi
+          if npm view "planningpoker@$version" version >/dev/null 2>&1; then
+            echo "::error::planningpoker@$version is already on npm. Bump the version in a PR first."
+            exit 1
+          fi
+          echo "Publishing planningpoker@$version from $GITHUB_SHA"
+
+  build:
+    name: Build and test
+    needs: check
+    uses: ./.github/workflows/ci.yml
+
+  smoke:
+    name: Smoke test
+    needs: check
+    uses: ./.github/workflows/smoke.yml
+    secrets:
+      PLANNINGPOKER_API_KEY: ${{ secrets.PLANNINGPOKER_API_KEY }}
+
+  publish:
+    name: Publish to npm
+    needs: [build, smoke]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # lets npm verify this workflow through OIDC (trusted publishing)
+    steps:
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      # Trusted publishing needs npm 11.5.1 or later.
+      - name: Ensure npm supports trusted publishing
+        run: |
+          if ! npx --yes semver@7 --range '>=11.5.1' "$(npm --version)" >/dev/null; then
+            npm install --global npm@11
+          fi
+          npm --version
+
+      # Publish the exact package the build job built and tested.
+      - uses: actions/download-artifact@v8
+        with:
+          name: npm-package
+
+      - name: Publish
+        run: |
+          tarball=$(ls planningpoker-*.tgz)
+          if [ "$GITHUB_EVENT_NAME" = "push" ]; then
+            npm publish "$tarball" --provenance --access public
+          else
+            npm publish "$tarball" --provenance --access public --dry-run
+          fi
