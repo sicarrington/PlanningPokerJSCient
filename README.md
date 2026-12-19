@@ -2,7 +2,7 @@
 
 Javascript library for planning poker.
 
-[![CI](https://github.com/sicarrington/PlanningPokerJSCient/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/sicarrington/PlanningPokerJSCient/actions/workflows/ci.yml)
+[![CI](https://github.com/sicarrington/PlanningPokerJSCient/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/sicarrington/PlanningPokerJSCient/actions/workflows/ci.yml)
 
 [![npm version](https://badge.fury.io/js/planningpoker.svg)](https://badge.fury.io/js/planningpoker)
 
@@ -36,7 +36,7 @@ See [test/smoke/README.md](test/smoke/README.md) for the smoke tests.
 ## Releasing
 
 **Merging a PR that bumps the version releases it.** The [Publish workflow](.github/workflows/publish.yml) runs on every
-push to `master`. When `package.json` has a version higher than the one on npm, it:
+push to `main`. When `package.json` has a version higher than the one on npm, it:
 
 1. runs the unit tests and the smoke tests
 2. publishes the package that the build job built and tested, with an npm provenance record linking it to its commit

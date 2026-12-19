@@ -26,7 +26,7 @@ The API key needs **no admin access**. It must exist in the REST API's API users
 **UPPER CASE** (the API upper-cases the header before looking it up) and `isAuthorised: true`. Before the tests run,
 a quick check (`globalSetup.js`) stops the run with a clear message if the API rejects the key.
 
-In CI, `.github/workflows/smoke.yml` runs these tests on pushes to `master`, nightly, and on demand. The API key comes
+In CI, `.github/workflows/smoke.yml` runs these tests on pushes to `main`, nightly, and on demand. The API key comes
 from the `PLANNINGPOKER_API_KEY` repository secret.
 
 ## How the tests work
