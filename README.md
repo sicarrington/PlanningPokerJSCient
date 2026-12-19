@@ -59,8 +59,9 @@ Bump the version in the PR that changes the published package. Choose the level 
 npm version patch --no-git-tag-version   # or minor / major; updates package.json and package-lock.json
 ```
 
-To rehearse a release without publishing, run the Publish workflow by hand from the Actions tab. It runs every step,
-but uses `npm publish --dry-run` and creates no tag or release.
+To rehearse a release without publishing, run the Publish workflow by hand on the version-bump branch, from the Actions
+tab or with `gh workflow run publish.yml --ref <branch>`. It runs every step, but uses `npm publish --dry-run` and
+creates no tag or release. It needs a version npm doesn't have yet, because npm refuses even a dry run otherwise.
 
 npm authenticates the workflow through trusted publishing (OIDC), so no npm token is stored. The trusted publisher on
 npmjs.com is set to this repository and `publish.yml`, so don't rename the workflow file.
