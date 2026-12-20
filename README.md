@@ -1,26 +1,43 @@
-# Planning Poker JS Cient
+# Planning Poker JS Client
 
-Javascript library for planning poker.
+JavaScript client library for the planning poker WebSocket protocol, used by
+[planningpoker.sicarrington.com](https://planningpoker.sicarrington.com).
 
 [![CI](https://github.com/sicarrington/PlanningPokerJSCient/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/sicarrington/PlanningPokerJSCient/actions/workflows/ci.yml)
-
 [![npm version](https://badge.fury.io/js/planningpoker.svg)](https://badge.fury.io/js/planningpoker)
 
+```sh
+npm install planningpoker
+```
+
 ## Example usage
-Contact me for access details
+
+Contact me for the service addresses and an API key.
 
 ``` javascript
+import PlanningPokerConnection from 'planningpoker';
 
-var planningPokerConnection = new PlanningPokerConnection(
-    [websocketaddress],
-    [apiaddress],
-    [apikey]);
+var ErrorCodes = PlanningPokerConnection.ErrorCodes;
 
-planningPokerController.startConnection({
-    successCallback: webSocketOpenSuccessCallback,
-    errorCallback: webSocketErrorCallback
+var connection = new PlanningPokerConnection(webSocketUrl, apiUrl, apiKey);
+
+connection.startConnection({
+    successCallback: function () {
+        // Only send once the socket is open.
+        connection.createSession("Alice", {
+            createSessionSuccessCallback: function (sessionId) { /* show the session */ },
+            createSessionErrorCallback: function () { /* "couldn't create a session" */ }
+        });
+    },
+    sessionStaleCallback: function (session) { /* render session.participants */ },
+    sessionEndedCallback: function (sessionId) { /* go back to the start page */ },
+    errorCallback: function (error) {
+        if (error.code === ErrorCodes.CONNECTION_ERROR) { /* lost connection */ }
+        else if (error.code === ErrorCodes.INVALID_MESSAGE) { /* action rejected */ }
+        else if (error.code === ErrorCodes.SESSION_LOOKUP_FAILED) { /* couldn't load the session */ }
+    },
+    closeCallback: function () { /* reconnect if needed */ }
 });
-
 ```
 
 ### `startConnection` callbacks
