@@ -14,8 +14,7 @@
         "build": "webpack --config webpack.config.js",
         "prepack": "npm run build",
         "test": "jest",
-        "smoke": "npm run build && jest --config test/smoke/jest.config.js",
-        "start": "webpack-dev-server --open"
+        "smoke": "npm run build && jest --config test/smoke/jest.config.js"
     },
     "author": "Simon Carrington",
     "license": "ISC",
